@@ -6,7 +6,7 @@ permalink: /projects/
 <div class="projects-container projects-wide">
 
   <h1 class="projects-title">Work</h1>
-  <h2 class="projects-subtitle">Bits from jobs I've worked on over the years</h2>
+  <h2 class="projects-subtitle">Selected sketches from various projects I've worked on over the years. <br> Behind every structure plenty of hand sketching.</h2>
 
   <div class="gallery" id="gallery"></div>
 
@@ -15,9 +15,9 @@ permalink: /projects/
 <!-- VIEWER -->
 <div class="project-viewer" id="project-viewer">
   <span class="close" id="viewer-close">&times;</span>
-  <div class="viewer-exit-zone" id="viewer-exit"></div>
   <div class="viewer-counter" id="viewer-counter">1 / 1</div>
   <div class="viewer-scroll" id="viewer-scroll"></div>
+  <div class="viewer-caption" id="viewer-caption" aria-live="polite"></div>
 
   <div class="viewer-zone left" id="viewer-left"></div>
   <div class="viewer-zone right" id="viewer-right"></div>
@@ -30,234 +30,58 @@ permalink: /projects/
 </div>
 
 <style>
+.projects-title { text-align: center; margin-bottom: 12px; }
+.projects-subtitle { text-align: center; margin-bottom: 40px; font-size: 14px; }
 
-.projects-title {
-  text-align: center;
-  margin-bottom: 30px;
+/* ===== GALLERY ===== */
+.gallery { display: flex; align-items: flex-start; gap: 32px; max-width: 1200px; margin: 0 auto; }
+.column { display: flex; flex-direction: column; gap: 56px; min-width: 0; flex: 1; }
+.column:first-child { flex: 2; }
+.gallery-item { cursor: pointer; }
+.gallery-item .frame { overflow: hidden; aspect-ratio: 3 / 2; }
+.gallery-item img { display: block; width: 100%; height: 100%; margin: 0; object-fit: cover; transition: transform 0.4s ease; }
+.gallery-item:hover img, .gallery-item:focus-visible img { transform: scale(1.03); }
+.overlay { margin-top: 12px; padding-bottom: 16px; border-bottom: 1px solid #ddd; color: #111; }
+.overlay .title { font-size: 18px; font-weight: 700; line-height: 1.25; margin-bottom: 4px; }
+.column:first-child .title { font-size: 26px; }
+.overlay .subtitle { font-size: 14px; color: #555; }
+/* Mixed sizes: smaller tiles on the left, taller ones on the right */
+@media (min-width: 700px) {
+  .column:last-child .gallery-item:nth-child(odd) .frame { aspect-ratio: 3 / 4; }
 }
-
-.projects-subtitle {
-  text-align: center;
-  margin-bottom: 10px;
-  font-size: 12px;
-}
-
-/*
-.projects-wide {
-  max-width: 1400px;
-  padding: 0 20px;
-}
-*/
-
-/* ===== GRID ===== */
-.gallery {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  grid-auto-rows: 260px;
-  gap: 20px;
-}
-
-/* ===== CARD ===== */
-.gallery-item {
-  position: relative;
-  overflow: hidden;
-  cursor: pointer;
-}
-
-/* IMAGE */
-.gallery-item img {
-  width: 105%;
-  height: 105%;
-  object-fit: cover;
-  transition: transform 0.4s ease;
-  transform: scale(1.075);
-  
-  /* smooth fade-out edges */
-  -webkit-mask-image: radial-gradient(circle,
-    rgba(0,0,0,1) 60%,
-    rgba(0,0,0,0) 100%
-  );
-
-  mask-image: radial-gradient(circle,
-    rgba(0,0,0,1) 60%,
-    rgba(0,0,0,0) 100%
-  );
-}
-
-.gallery-item {
-  transition: transform 0.25s ease;
-}
-
-.gallery-item:hover {
-  transform: translateY(-4px);
-}
-
-.gallery-item img {
-  transition: transform 0.4s ease;
-}
-
-.gallery-item:hover img {
-  transform: scale(1.10);
-}
-
-/* ===== TEXT (SEPARATED) ===== */
-.overlay {
-  position: absolute;
-  bottom: 0px;
-  left: 5px;
-  right: 5px;
-
-  padding: 5px 5px;
-
-  background: rgba(255, 255, 255, 0.8); /* soft white */
-  backdrop-filter: blur(6px);            /* glass effect */
-
-  border-radius: 0px;
-
-  color: #000;
-}
-
-/* TITLE */
-.overlay .title {
-  /*color: black;
-  -webkit-text-fill-color: white; Some fun with text outlines.
-  -webkit-text-stroke: 0.5px black;
-  */ 
-  font-size: 16px;
-  font-weight: 600;
-  margin-bottom: 5px;
-}
-
-/* SUBTITLE */
-.overlay .subtitle {
-  font-size: 10px;
-  opacity: 0.7;
+@media (max-width: 699px) {
+  .gallery { flex-direction: column; align-items: stretch; gap: 40px; }
+  .column { display: contents; }
 }
 
 /* ===== VIEWER ===== */
-.project-viewer {
-  position: fixed;
-  inset: 0;
-  background: rgb(255, 255, 255);
-  backdrop-filter: blur(6px);
-  display: none;
-  z-index: 1000;
-}
+.project-viewer { position: fixed; inset: 0; background: #fff; color: #111; display: none; z-index: 1000; }
 .project-viewer.active { display: block; }
-
-/* EXIT ZONE */
-.viewer-exit-zone {
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  width: 25%;
-  height: 80px;
-  z-index: 30;
-}
-
-/* SCROLL */
-.viewer-scroll {
-  display: flex;
-  align-items: center;
-  height: 100%;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-}
-
-.viewer-scroll img {
-  flex: 0 0 auto;
-  max-width: 80vw;
-  max-height: 80vh;
-  margin: 0 40px;
-  scroll-snap-align: center;
-  cursor: default;
-}
-
-/* Gives the first/last image room to scroll all the way to center —
-   without this, scrollLeft can't go negative, so it clamps at 0 and
-   the first image can never be pulled past wherever that leaves it. */
-.viewer-spacer {
-  flex: 0 0 auto;
-  width: 50%;
-}
-
-.viewer-scroll img.center-hover {
-  cursor: zoom-in;
-}
-
-/* NAV */
-.viewer-zone {
-  position: absolute;
-  top: 0;
-  width: 30%;
-  height: 100%;
-}
-
+.viewer-scroll { display: flex; align-items: center; height: 100%; overflow: hidden; }
+.viewer-scroll img { flex: 0 0 100%; width: 100%; height: 75vh; margin: 0; padding: 0 6vw; box-sizing: border-box; object-fit: contain; }
+.viewer-scroll img.center-hover { cursor: zoom-in; }
+.viewer-spacer { flex: 0 0 auto; width: 50%; }
+.viewer-zone { position: absolute; top: 80px; bottom: 80px; width: 30%; cursor: pointer; }
 .viewer-zone.left { left: 0; }
 .viewer-zone.right { right: 0; }
-
-/* ARROWS */
-.viewer-zone::after {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 36px;
-  color: rgba(0,0,0,0.25);
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-
-.viewer-zone.left::after { content: "←"; left: 20px; }
-.viewer-zone.right::after { content: "→"; right: 20px; }
-
-.viewer-zone:hover::after { opacity: 1; }
-
-/* COUNTER */
-.viewer-counter {
-  position: absolute;
-  top: 20px;
-  left: 30px;
-}
+.viewer-zone::after { position: absolute; top: 50%; transform: translateY(-50%); font-size: 30px; opacity: 0.3; transition: opacity 0.2s; }
+.viewer-zone.left::after { content: "←"; left: 16px; }
+.viewer-zone.right::after { content: "→"; right: 16px; }
+.viewer-zone:hover::after { opacity: 0.8; }
+.viewer-counter { position: absolute; top: 24px; left: 24px; font-size: 14px; }
+.viewer-caption { position: absolute; bottom: 24px; left: 24px; right: 24px; text-align: center; font-size: 14px; }
 
 /* ===== FULLSCREEN ===== */
-.fullscreen-viewer {
-  position: fixed;
-  inset: 0;
-  background: #fff;
-  display: none;
-  justify-content: center;
-  align-items: center;
-  z-index: 2000;
-}
-
+.fullscreen-viewer { position: fixed; inset: 0; background: #fff; display: none; justify-content: center; align-items: center; z-index: 2000; }
 .fullscreen-viewer.active { display: flex; }
+.fullscreen-viewer img { max-width: 94vw; max-height: 88vh; }
+.close { position: absolute; top: 14px; right: 22px; font-size: 32px; line-height: 1; color: #111; cursor: pointer; z-index: 40; }
 
-.fullscreen-viewer img {
-  max-width: 90vw;
-  max-height: 90vh;
+@media (max-width: 600px) {
+  .viewer-zone { width: 15%; }
+  .viewer-zone.left::after { left: 4px; }
+  .viewer-zone.right::after { right: 4px; }
 }
-
-/* CLOSE */
-.close {
-  position: absolute;
-  bottom: 30px;   /* was: top: 20px; — change this value to move it up/down */
-  right: 30px;
-  font-size: 28px;
-  cursor: pointer;
-  z-index: 40;    /* sits above the exit zone / nav zones */
-}
-
 </style>
 
 <script src="/js/projects.js"></script>
-
-<script>
-['gallery', 'project-viewer', 'fullscreen-viewer'].forEach(function(id) {
-  var el = document.getElementById(id);
-  if (el) {
-    el.addEventListener('contextmenu', function(e) {
-      e.preventDefault();
-    });
-  }
-});
-</script>
