@@ -113,6 +113,7 @@ function openProject(i) {
     const img = document.createElement('img');
     img.src = src;
     img.alt = slide.caption || p.title;
+    if (slide.sketches) img.className = 'sheet';
     if (slide.sketches) montage(slide.sketches).then(url => { img.src = url; });
     img.onload = () => { if (idx === viewerIndex) centre('auto'); };
 
@@ -146,8 +147,10 @@ function centre(behavior) {
 // ==========================
 function blankSheet() {
   const c = document.createElement('canvas');
-  c.width = 1800;
-  c.height = 1200;
+  // same shape as the screen (less room for the counter and caption)
+  const k = Math.min(2, 2800 / window.innerWidth);
+  c.width = Math.round(window.innerWidth * k);
+  c.height = Math.round((window.innerHeight - 120) * k);
   const g = c.getContext('2d');
   g.fillStyle = '#fff';
   g.fillRect(0, 0, c.width, c.height);
@@ -201,36 +204,36 @@ async function montage(files) {
   let seed = 11;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-  // Some large, some small
-  const SIZES = [2.4, 0.8, 1.1, 0.65, 1.7, 0.9, 0.7];
-  const total = list.reduce((sum, im, i) => sum + SIZES[i % SIZES.length], 0);
-  const sheetArea = sheet.width * sheet.height;
+  // Rows that each run the full width, so the whole screen is used
+  const items = list.map(trim);
+  const rows = Math.max(1, Math.min(items.length, Math.round(Math.sqrt(items.length * sheet.height / sheet.width * 1.5))));
+  const SIZES = [1.4, 0.8, 1.05, 0.7, 1.25, 0.9, 0.75];   // some large, some small
+  const boxes = [];
+  let n = 0;
+  for (let r = 0; r < rows; r++) {
+    const count = Math.ceil((items.length - n) / (rows - r));
+    const row = items.slice(n, n + count);
+    const weights = row.map((im, j) => SIZES[(n + j) % SIZES.length]);
+    const sum = weights.reduce((a, b) => a + b, 0);
+    const rowH = sheet.height / rows;
+    let left = 0;
+    row.forEach((im, j) => {
+      const cellW = sheet.width * weights[j] / sum;
+      // kept inside its own space, with some breathing room
+      const k = Math.min(cellW / im.width, rowH / im.height) * (0.62 + 0.22 * weights[j]);
+      const w = Math.min(im.width * k, sheet.width * 0.6), h = w * im.height / im.width;
+      const x = left + (cellW - w) / 2 + (rand() - 0.5) * cellW * 0.14;
+      const y = r * rowH + (rowH - h) / 2 + (rand() - 0.5) * rowH * 0.2;
+      boxes.push({ im, w, h,
+        x: Math.min(Math.max(x, 20), sheet.width - w - 20),
+        y: Math.min(Math.max(y, 20), sheet.height - h - 20),
+        angle: (rand() - 0.5) * 0.14 });
+      left += cellW;
+    });
+    n += count;
+  }
 
-  const items = list.map(trim).map((im, i) => {
-    const area = sheetArea * 0.8 * SIZES[i % SIZES.length] / total;
-    let k = Math.sqrt(area / (im.width * im.height));
-    k = Math.min(k, sheet.width * 0.6 / im.width, sheet.height * 0.6 / im.height);
-    return { im, w: im.width * k, h: im.height * k, angle: (rand() - 0.5) * 0.18 };
-  });
-
-  // Place the biggest first. Each one takes the emptiest of many random spots,
-  // and a little overlap is allowed.
-  const placed = [];
-  [...items].sort((a, b) => b.w * b.h - a.w * a.h).forEach(item => {
-    let best;
-    for (let t = 0; t < 200; t++) {
-      const x = 40 + rand() * (sheet.width - item.w - 80);
-      const y = 40 + rand() * (sheet.height - item.h - 80);
-      const overlap = placed.reduce((sum, p) => sum +
-        Math.max(0, Math.min(x + item.w, p.x + p.w) - Math.max(x, p.x)) *
-        Math.max(0, Math.min(y + item.h, p.y + p.h) - Math.max(y, p.y)), 0);
-      if (!best || overlap < best.overlap) best = { x, y, overlap };
-    }
-    Object.assign(item, best);
-    placed.push(item);
-  });
-
-  placed.forEach(({ im, x, y, w, h, angle }) => {
+  boxes.forEach(({ im, x, y, w, h, angle }) => {
     g.save();
     g.translate(x + w / 2, y + h / 2);
     g.rotate(angle);
