@@ -6,7 +6,7 @@ permalink: /projects/
 <div class="projects-container projects-wide">
 
   <h1 class="projects-title">Work</h1>
-  <h2 class="projects-subtitle">Selected sketches from projects I've worked on over the years.<br><br>Don't worry, I'm not a narcissist. I just wanted to see if I could build a website.</h2>
+  <h2 class="projects-subtitle">Selected projects</h2>
 
   <div class="gallery" id="gallery"></div>
 
@@ -82,6 +82,10 @@ permalink: /projects/
   .viewer-zone { width: 15%; }
   .viewer-zone.left::after { left: 4px; }
   .viewer-zone.right::after { right: 4px; }
+}
+/* Phones: close button stays top right, lowered to clear the header, with a big tap area */
+@media (max-width: 700px), (max-height: 500px) {
+  .close { top: calc(64px + env(safe-area-inset-top, 0px)); right: 12px; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; z-index: 50; }
 }
 </style>
 
